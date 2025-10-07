@@ -1,0 +1,57 @@
+services:
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: todo-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 4254
+      MYSQL_DATABASE: todo_app
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Backend Server
+  backend:
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+    container_name: todo-backend
+    restart: always
+    environment:
+      PORT: 3001
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: todo_app
+      DB_USER: root
+      DB_PASSWORD: 4254
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Frontend Client
+  frontend:
+    build:
+      context: ./Client
+      dockerfile: Dockerfile
+    container_name: todo-frontend
+    restart: always
+    environment:
+      REACT_APP_API_URL: http://localhost:3001/api/task
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    stdin_open: true
+    tty: true
+
+volumes:
+  mysql_data:

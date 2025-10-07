@@ -1,0 +1,3 @@
+CREATE DATABASE IF NOT EXISTS todo_app;
+USE todo_app;
+
